@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Scans desktop entries and writes a TSV for the quickshell launcher.
 
-Output (/tmp/qs_apps.tsv): Name TAB Exec TAB IconPath TAB Comment
+Output (/tmp/qs_apps.tsv), tab separated: Name, Exec, IconPath, Comment, then
+the searchable columns by priority: names, command, keywords, generic name.
 """
 import configparser
 import glob
@@ -29,6 +30,11 @@ ICON_THEMES = ["hicolor", "Papirus", "Tela", "Adwaita", "breeze-dark", "breeze",
 ICON_SIZES = ["512x512", "256x256", "128x128", "64x64", "48x48", "32x32", "24x24", "22x22", "16x16"]
 
 OUT = "/tmp/qs_apps.tsv"
+
+SEARCH_LOCALES = ("", "[es]", "[es_ES]")
+
+# Launchers that say nothing about the app they start.
+WRAPPERS = {"bash", "env", "flatpak", "gjs", "pkexec", "python", "python3", "sh", "snap"}
 
 
 def icon_dirs():
@@ -58,6 +64,24 @@ def resolve_icon(dirs, name):
             if os.path.exists(p):
                 return p
     return ""
+
+
+def localized(sec, key):
+    return " ".join(filter(None, (sec.get(key + loc, "").strip() for loc in SEARCH_LOCALES)))
+
+
+def command_name(execs):
+    name = os.path.basename(execs.split()[0].strip('"'))
+    return "" if name in WRAPPERS else name
+
+
+def search_columns(sec, execs):
+    return (
+        localized(sec, "Name"),
+        command_name(execs),
+        localized(sec, "Keywords"),
+        localized(sec, "GenericName"),
+    )
 
 
 def main():
@@ -98,7 +122,8 @@ def main():
                 continue
             icon = resolve_icon(dirs, sec.get("Icon", "").strip())
             comment = sec.get("Comment", "").strip().splitlines()[0] if sec.get("Comment", "").strip() else ""
-            lines.append("\t".join((name, execs, icon, comment)))
+            columns = (name, execs, icon, comment, *search_columns(sec, execs))
+            lines.append("\t".join(c.replace("\t", " ") for c in columns))
             found += 1
     lines.sort(key=lambda l: l.lower())
     try:

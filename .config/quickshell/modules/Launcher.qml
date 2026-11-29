@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// App launcher: fzf over a TSV built by list_apps.py. `qs ipc call launcher toggle`.
+// App launcher: searches the entries listed by list_apps.py. `qs ipc call launcher toggle`.
 PanelWindow {
     id: win
 
@@ -29,6 +29,7 @@ PanelWindow {
     property bool pendingFilter: false
 
     readonly property string launcherScript: Quickshell.shellDir + "/modules/list_apps.py"
+    readonly property string searchScript: Quickshell.shellDir + "/modules/search_apps.py"
 
     // Rebuilt on every open so new apps show up.
     Process {
@@ -58,10 +59,6 @@ PanelWindow {
         onTriggered: win.requestFilter()
     }
 
-    function sanitize(q: string): string {
-        return q.replace(/[^a-zA-Z0-9\u00C0-\u00FF _.-]/g, "");
-    }
-
     // Applies the latest query: a request during a running filter is queued.
     function requestFilter(): void {
         if (filterProc.running) {
@@ -69,9 +66,7 @@ PanelWindow {
             return;
         }
         win.pendingFilter = false;
-        const safe = win.sanitize(win.query);
-        filterProc.command = ["sh", "-c",
-            "fzf --exact --delimiter='\\t' --nth=1 --tiebreak=begin,index --filter='" + safe + "' < /tmp/qs_apps.tsv | head -n 8"];
+        filterProc.command = ["python3", win.searchScript, win.query];
         filterProc.running = true;
     }
 
