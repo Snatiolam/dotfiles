@@ -44,8 +44,8 @@ The repo mirrors `$HOME`: `.config/<app>` here maps to `~/.config/<app>`.
   - `launch.lua`: `launch_or_focus(class, command)`, a bind dispatcher that
     focuses an existing window of that class or starts the app
   - `bindings/`: `applications`, `tiling`, `media`, `screenshots`, `monitors`
-  - `apps/`: per-app window rules (firefox, steam, surfshark, thunar),
-    required from `windows.lua`
+  - `apps/`: per-app window rules (firefox, qalculate, steam, surfshark,
+    thunar), required from `windows.lua`
   - `hypridle.conf`: lock after 5 min idle, screen off after 10 min
   - `scripts/`: `quickshell-watchdog.py` (supervises Quickshell, restarts it
     after monitor hotplug or crash; started from `autostart.lua`),
